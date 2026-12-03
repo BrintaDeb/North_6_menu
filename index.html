@@ -8,16 +8,8 @@
   <link rel="icon" type="image/png" href="assets/north6-favicon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
   <style>
-    @font-face {
-      font-family: "Outfit";
-      src: url("fonts/Outfit.ttf") format("truetype");
-      font-weight: 300 700;
-      font-style: normal;
-      font-display: swap;
-    }
-
     :root {
       --bg: #efe8d8;
       --surface: #fffdf8;
@@ -32,6 +24,9 @@
       --border: rgba(32, 46, 42, 0.12);
       --shadow: 0 12px 32px rgba(20, 32, 28, 0.10);
       --radius: 16px;
+      --font-display: "Playfair Display", Georgia, serif;
+      --font-body: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+      --font-num: "Space Grotesk", "Plus Jakarta Sans", sans-serif;
     }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -42,8 +37,8 @@
       padding: 0;
       background: var(--bg);
       color: var(--ink);
-      font-family: "Outfit", system-ui, -apple-system, sans-serif;
-      line-height: 1.45;
+      font-family: var(--font-body);
+      line-height: 1.48;
       padding-bottom: 108px;
       overflow-x: hidden;
     }
@@ -327,7 +322,23 @@
       z-index: 0;
     }
 
-    .cuisine-stage > * { position: relative; z-index: 1; }
+    .cuisine-stage > * { position: relative; z-index: 2; }
+
+    /* Creative Cuisine-Wise Ornamental SVG Background Designs */
+    .cuisine-ornament {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      overflow: hidden;
+      opacity: 0.22;
+    }
+    .cuisine-ornament svg {
+      position: absolute;
+    }
+    .orn-tr { top: -18px; right: -18px; width: 220px; height: 220px; }
+    .orn-bl { bottom: -22px; left: -22px; width: 200px; height: 200px; }
+    .orn-side { top: 0; bottom: 0; left: 0; width: 18px; height: 100%; opacity: 0.55; }
 
     .cuisine-stage.theme-euro {
       border-color: rgba(28, 94, 91, 0.42);
@@ -462,11 +473,18 @@
     }
 
     .dish-price {
-      font-family: "Playfair Display", Georgia, serif;
-      font-size: 18px;
+      font-family: var(--font-num);
+      font-variant-numeric: tabular-nums lining-nums;
+      font-size: 16.5px;
       font-weight: 700;
+      letter-spacing: -0.02em;
       color: var(--stage-accent, var(--teal));
+      background: rgba(255, 255, 255, 0.85);
+      border: 1px solid rgba(32, 46, 42, 0.10);
+      padding: 3px 9px;
+      border-radius: 9px;
       white-space: nowrap;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
     }
 
     .dish-desc {
@@ -616,9 +634,14 @@
     .cart-bar-left { display: flex; flex-direction: column; }
     .cart-count { font-size: 12px; opacity: 0.88; }
     .cart-total {
-      font-family: "Playfair Display", Georgia, serif;
+      font-family: var(--font-num);
+      font-variant-numeric: tabular-nums lining-nums;
       font-size: 21px;
       font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .num, .qty-stepper span, .var-pill, .cart-item-sub {
+      font-variant-numeric: tabular-nums lining-nums;
     }
     .cart-bar-cta {
       background: #25d366;
@@ -927,6 +950,65 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script>
     const CUISINE_ICONS = { euro: "🍝", tandoor: "🔥", indian: "🍛", oriental: "🥢" };
+    const CUISINE_ORNAMENTS = {
+      euro: `
+        <div class="cuisine-ornament">
+          <svg class="orn-tr" viewBox="0 0 200 200" fill="none" stroke="#1c5e5b" stroke-width="1.4">
+            <rect x="18" y="18" width="164" height="164" rx="12" stroke-dasharray="4 4"/>
+            <path d="M165 30 C130 48 110 80 70 115" stroke-width="2"/>
+            <ellipse cx="132" cy="52" rx="14" ry="6" transform="rotate(-35 132 52)" fill="#1c5e5b" opacity="0.45"/>
+            <ellipse cx="110" cy="74" rx="14" ry="6" transform="rotate(-40 110 74)" fill="#1c5e5b" opacity="0.45"/>
+            <ellipse cx="90" cy="96" rx="13" ry="5.5" transform="rotate(-30 90 96)" fill="#1c5e5b" opacity="0.45"/>
+            <circle cx="145" cy="64" r="4" fill="#1c5e5b"/>
+            <circle cx="122" cy="88" r="4" fill="#1c5e5b"/>
+          </svg>
+          <svg class="orn-bl" viewBox="0 0 200 200" fill="none" stroke="#1c5e5b" stroke-width="1.4">
+            <path d="M24 170 C65 152 95 120 132 82" stroke-width="2"/>
+            <ellipse cx="58" cy="146" rx="14" ry="6" transform="rotate(-35 58 146)" fill="#1c5e5b" opacity="0.4"/>
+            <ellipse cx="86" cy="124" rx="14" ry="6" transform="rotate(-35 86 124)" fill="#1c5e5b" opacity="0.4"/>
+          </svg>
+        </div>`,
+      tandoor: `
+        <div class="cuisine-ornament">
+          <svg class="orn-tr" viewBox="0 0 200 200" fill="none" stroke="#6e2e32" stroke-width="1.6">
+            <path d="M30 180 V90 Q100 15 170 90 V180" />
+            <path d="M48 180 V98 Q100 38 152 98 V180" stroke-dasharray="3 3"/>
+            <circle cx="100" cy="84" r="18" fill="#6e2e32" opacity="0.22"/>
+          </svg>
+          <svg class="orn-bl" viewBox="0 0 200 200" fill="none" stroke="#6e2e32" stroke-width="1.4">
+            <path d="M20 180 L100 100 L180 180 Z" fill="#6e2e32" opacity="0.12"/>
+            <circle cx="65" cy="145" r="26"/>
+            <circle cx="65" cy="145" r="14"/>
+          </svg>
+        </div>`,
+      indian: `
+        <div class="cuisine-ornament">
+          <svg class="orn-tr" viewBox="0 0 200 200" fill="none" stroke="#0e6e73" stroke-width="1.3">
+            <circle cx="120" cy="80" r="68"/>
+            <circle cx="120" cy="80" r="50" stroke-dasharray="4 4"/>
+            <circle cx="120" cy="80" r="30"/>
+            <circle cx="120" cy="80" r="12" fill="#b88b4a" opacity="0.5"/>
+          </svg>
+          <svg class="orn-bl" viewBox="0 0 200 200" fill="none" stroke="#b88b4a" stroke-width="1.4">
+            <circle cx="70" cy="130" r="56"/>
+            <circle cx="70" cy="130" r="36"/>
+            <circle cx="70" cy="130" r="16" fill="#0e6e73" opacity="0.35"/>
+          </svg>
+        </div>`,
+      oriental: `
+        <div class="cuisine-ornament">
+          <svg class="orn-tr" viewBox="0 0 200 200" fill="none" stroke="#9d342c" stroke-width="1.5">
+            <path d="M20 40 H180 V180" />
+            <path d="M36 56 H164 V164" stroke-width="0.9"/>
+            <circle cx="120" cy="95" r="34" fill="#9d342c" opacity="0.14"/>
+            <path d="M80 120 Q120 75 160 120" />
+          </svg>
+          <svg class="orn-bl" viewBox="0 0 200 200" fill="none" stroke="#9d342c" stroke-width="1.4">
+            <path d="M15 160 Q45 130 75 160 T135 160" />
+            <path d="M15 178 Q45 148 75 178 T135 178" />
+          </svg>
+        </div>`
+    };
     let RESTAURANT = {
       name: "North 6",
       fullName: "North 6 Restaurant & Banquet",
@@ -1093,8 +1175,10 @@
           const themeClass = `theme-${cuisine.theme || "euro"}`;
           const bgStyle = cuisine.bgImage ? `background-image: url('${cuisine.bgImage}');` : "";
           const varsStyle = `--stage-accent: ${cuisine.accent || "#1c5e5b"}; --stage-surface: ${cuisine.surface || "#f7f3ea"};`;
+          const ornamentHtml = CUISINE_ORNAMENTS[cuisine.theme || cuisine.id] || CUISINE_ORNAMENTS.euro;
           html += `
             <section class="cuisine-stage ${themeClass}" style="${bgStyle} ${varsStyle}">
+              ${ornamentHtml}
               <div class="cuisine-banner">
                 <h2>${CUISINE_ICONS[cuisine.theme || cuisine.id] || ""} ${cuisine.title}</h2>
                 <span>${cuisine.subtitle || ""}</span>
