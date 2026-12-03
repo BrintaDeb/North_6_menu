@@ -302,6 +302,10 @@
           <div class="fg"><label>Phone (10-digit)</label><input class="fc" id="infoPhone" /></div>
           <div class="fg"><label>WhatsApp (with country code)</label><input class="fc" id="infoWhatsapp" /></div>
           <div class="fg"><label>Website URL</label><input class="fc" id="infoWebsite" /></div>
+          <div class="fg"><label>CGST (%)</label><input class="fc" id="infoCgst" type="number" step="0.1" /></div>
+          <div class="fg"><label>SGST (%)</label><input class="fc" id="infoSgst" type="number" step="0.1" /></div>
+          <div class="fg"><label>Service Charge (%)</label><input class="fc" id="infoService" type="number" step="0.1" /></div>
+          <div class="fg"><label>Takeaway Packaging Fee (₹)</label><input class="fc" id="infoPackaging" type="number" step="1" /></div>
         </div>
       </div>
     </div>
@@ -436,6 +440,10 @@
       document.getElementById("infoPhone").value = r.phone || "";
       document.getElementById("infoWhatsapp").value = r.whatsapp || "";
       document.getElementById("infoWebsite").value = r.website || "";
+      document.getElementById("infoCgst").value = r.cgstRate ?? 2.5;
+      document.getElementById("infoSgst").value = r.sgstRate ?? 2.5;
+      document.getElementById("infoService").value = r.serviceChargeRate ?? 0;
+      document.getElementById("infoPackaging").value = r.takeawayPackagingFee ?? 20;
     }
 
     function syncInfoFromForm() {
@@ -448,7 +456,11 @@
         address: document.getElementById("infoAddress").value.trim(),
         phone: document.getElementById("infoPhone").value.trim(),
         whatsapp: document.getElementById("infoWhatsapp").value.trim(),
-        website: document.getElementById("infoWebsite").value.trim()
+        website: document.getElementById("infoWebsite").value.trim(),
+        cgstRate: Number(document.getElementById("infoCgst").value) || 0,
+        sgstRate: Number(document.getElementById("infoSgst").value) || 0,
+        serviceChargeRate: Number(document.getElementById("infoService").value) || 0,
+        takeawayPackagingFee: Number(document.getElementById("infoPackaging").value) || 0
       };
     }
 

@@ -386,10 +386,15 @@ class North6Handler(SimpleHTTPRequestHandler):
         self.send_error(404, "Not Found")
 
 
+class HighConcurrencyServer(ThreadingHTTPServer):
+    request_queue_size = 512
+    allow_reuse_address = True
+
+
 def run(port: int = 8000):
     ensure_auth_file()
     mimetypes.add_type("font/ttf", ".ttf")
-    server = ThreadingHTTPServer(("0.0.0.0", port), North6Handler)
+    server = HighConcurrencyServer(("0.0.0.0", port), North6Handler)
     print(f"North 6 Menu & Admin Server running at http://localhost:{port}", flush=True)
     server.serve_forever()
 

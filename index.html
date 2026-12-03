@@ -967,11 +967,11 @@
     async function loadMenu() {
       let data = null;
       try {
-        const res = await fetch("/api/menu", { cache: "no-store" });
+        const res = await fetch("/api/menu");
         if (res.ok) data = await res.json();
       } catch (_) {}
       if (!data) {
-        const res = await fetch("data/menu.json", { cache: "no-store" });
+        const res = await fetch("data/menu.json");
         data = await res.json();
       }
       if (data.restaurant) RESTAURANT = { ...RESTAURANT, ...data.restaurant };
@@ -1152,18 +1152,30 @@
 
     function getCartTotals() {
       let count = 0;
-      let total = 0;
+      let subtotal = 0;
       cart.forEach(item => {
         count += item.qty;
-        total += item.price * item.qty;
+        subtotal += item.price * item.qty;
       });
-      return { count, total };
+      const cgstRate = Number(RESTAURANT.cgstRate ?? 2.5);
+      const sgstRate = Number(RESTAURANT.sgstRate ?? 2.5);
+      const serviceRate = Number(RESTAURANT.serviceChargeRate ?? 0);
+      const packaging = (count > 0 && orderDetails.type === "Takeaway") ? Number(RESTAURANT.takeawayPackagingFee ?? 20) : 0;
+
+      const cgst = +(subtotal * cgstRate / 100).toFixed(2);
+      const sgst = +(subtotal * sgstRate / 100).toFixed(2);
+      const serviceCharge = +(subtotal * serviceRate / 100).toFixed(2);
+      const exactTotal = subtotal + cgst + sgst + serviceCharge + packaging;
+      const total = Math.round(exactTotal);
+      const roundOff = +(total - exactTotal).toFixed(2);
+
+      return { count, subtotal, cgstRate, sgstRate, cgst, sgst, serviceRate, serviceCharge, packaging, roundOff, total };
     }
 
     function updateCartBar() {
       const { count, total } = getCartTotals();
       const bar = document.getElementById("cartBar");
-      document.getElementById("cartCountLabel").textContent = `${count} item${count === 1 ? "" : "s"} in cart`;
+      document.getElementById("cartCountLabel").textContent = `${count} item${count === 1 ? "" : "s"} · Incl. GST`;
       document.getElementById("cartTotalLabel").textContent = `₹${total}`;
       bar.classList.toggle("visible", count > 0);
     }
@@ -1180,12 +1192,25 @@
       });
     });
 
+    function renderBillSummaryHtml(bill) {
+      return `
+        <div style="font-size:12.5px;color:var(--muted);display:flex;flex-direction:column;gap:4px;">
+          <div style="display:flex;justify-content:space-between;"><span>Item Subtotal</span><span>₹${bill.subtotal.toFixed(2)}</span></div>
+          <div style="display:flex;justify-content:space-between;"><span>CGST (${bill.cgstRate}%)</span><span>₹${bill.cgst.toFixed(2)}</span></div>
+          <div style="display:flex;justify-content:space-between;"><span>SGST (${bill.sgstRate}%)</span><span>₹${bill.sgst.toFixed(2)}</span></div>
+          ${bill.serviceCharge > 0 ? `<div style="display:flex;justify-content:space-between;"><span>Service Charge (${bill.serviceRate}%)</span><span>₹${bill.serviceCharge.toFixed(2)}</span></div>` : ""}
+          ${bill.packaging > 0 ? `<div style="display:flex;justify-content:space-between;"><span>Takeaway Packaging</span><span>₹${bill.packaging.toFixed(2)}</span></div>` : ""}
+          ${bill.roundOff !== 0 ? `<div style="display:flex;justify-content:space-between;"><span>Round Off</span><span>${bill.roundOff > 0 ? "+" : ""}₹${bill.roundOff.toFixed(2)}</span></div>` : ""}
+        </div>
+      `;
+    }
+
     function renderCartModal() {
       const body = document.getElementById("cartBody");
       const foot = document.getElementById("cartFoot");
-      const { count, total } = getCartTotals();
+      const bill = getCartTotals();
 
-      if (count === 0) {
+      if (bill.count === 0) {
         body.innerHTML = `<div class="empty-state"><p>Your cart is empty. Add dishes from the menu to order via WhatsApp.</p></div>`;
         foot.innerHTML = `<button class="secondary-btn" type="button" onclick="closeModal('cartModal')">Back to Menu</button>`;
         return;
@@ -1214,7 +1239,7 @@
           <label>Order Type</label>
           <div class="order-type-toggle">
             <button type="button" class="type-opt ${orderDetails.type === "Dine-In" ? "active" : ""}" onclick="setOrderType('Dine-In')">Dine-In</button>
-            <button type="button" class="type-opt ${orderDetails.type === "Takeaway" ? "active" : ""}" onclick="setOrderType('Takeaway')">Takeaway</button>
+            <button type="button" class="type-opt ${orderDetails.type === "Takeaway" ? "active" : ""}" onclick="setOrderType('Takeaway')">Takeaway (+₹${Number(RESTAURANT.takeawayPackagingFee ?? 20)} pkg)</button>
           </div>
         </div>
         ${orderDetails.type === "Dine-In" ? `
@@ -1235,12 +1260,13 @@
           <label for="notesInput">Cooking Instructions (Optional)</label>
           <input class="form-control" id="notesInput" type="text" placeholder="e.g. Less spicy, extra raita" value="${orderDetails.notes}" oninput="orderDetails.notes=this.value" />
         </div>
+        <div class="confirm-box">${renderBillSummaryHtml(bill)}</div>
       `;
 
       foot.innerHTML = `
         <div style="display:flex;justify-content:space-between;font-weight:700;font-size:16px;margin-bottom:4px;">
-          <span>Total (${count} items)</span>
-          <span>₹${total}</span>
+          <span>Grand Total (${bill.count} items, incl. GST)</span>
+          <span>₹${bill.total}</span>
         </div>
         <button class="primary-btn" type="button" onclick="openConfirmModal()">Review &amp; Confirm Order →</button>
       `;
@@ -1249,12 +1275,16 @@
     window.setOrderType = function(type) {
       orderDetails.type = type;
       renderCartModal();
+      updateCartBar();
     };
 
+    let currentOrderRef = "";
     function buildWhatsAppMessage() {
-      const { total } = getCartTotals();
+      const bill = getCartTotals();
+      if (!currentOrderRef) currentOrderRef = `N6-${Math.floor(1000 + Math.random() * 9000)}`;
       const lines = [
         `*NEW ORDER — ${RESTAURANT.name.toUpperCase()}*`,
+        `Order Ref: ${currentOrderRef}`,
         `Type: ${orderDetails.type}${orderDetails.type === "Dine-In" && orderDetails.table ? ` (Table #${orderDetails.table})` : ""}`,
         orderDetails.name ? `Name: ${orderDetails.name}` : null,
         orderDetails.phone ? `Phone: ${orderDetails.phone}` : null,
@@ -1264,11 +1294,18 @@
 
       cart.forEach(entry => {
         const label = entry.variant ? `${entry.name} (${entry.variant})` : entry.name;
-        lines.push(`• ${entry.qty}x ${label} — ₹${entry.price * entry.qty}`);
+        lines.push(`• ${entry.qty}x ${label} (₹${entry.price}) = ₹${entry.price * entry.qty}`);
       });
 
       lines.push("");
-      lines.push(`*Total: ₹${total}*`);
+      lines.push("*Bill & Tax Breakdown:*");
+      lines.push(`Subtotal: ₹${bill.subtotal.toFixed(2)}`);
+      lines.push(`CGST (${bill.cgstRate}%): ₹${bill.cgst.toFixed(2)}`);
+      lines.push(`SGST (${bill.sgstRate}%): ₹${bill.sgst.toFixed(2)}`);
+      if (bill.serviceCharge > 0) lines.push(`Service Charge (${bill.serviceRate}%): ₹${bill.serviceCharge.toFixed(2)}`);
+      if (bill.packaging > 0) lines.push(`Takeaway Packaging: ₹${bill.packaging.toFixed(2)}`);
+      if (bill.roundOff !== 0) lines.push(`Round Off: ${bill.roundOff > 0 ? "+" : ""}₹${bill.roundOff.toFixed(2)}`);
+      lines.push(`*Grand Total (Incl. GST): ₹${bill.total}*`);
       if (orderDetails.notes) lines.push(`Notes: ${orderDetails.notes}`);
       lines.push("");
       lines.push("Please confirm this order via WhatsApp text or call before preparing.");
@@ -1277,14 +1314,15 @@
 
     window.openConfirmModal = function() {
       closeModal("cartModal");
-      const { count, total } = getCartTotals();
+      currentOrderRef = `N6-${Math.floor(1000 + Math.random() * 9000)}`;
+      const bill = getCartTotals();
       const msg = buildWhatsAppMessage();
       const waNum = RESTAURANT.whatsapp || "918777845949";
       const waUrl = `https://wa.me/${waNum}?text=${encodeURIComponent(msg)}`;
 
       document.getElementById("confirmBody").innerHTML = `
         <div class="confirm-notice">
-          <strong>Confirmation Step:</strong> Please verify your cart below. Tapping <strong>Confirm &amp; Send on WhatsApp</strong> will send your order to ${RESTAURANT.name} (+91 ${RESTAURANT.phone}). Our team will reply with a confirmation message or call before placing it in the kitchen.
+          <strong>Confirmation Step (${currentOrderRef}):</strong> Please review your itemized bill and GST below. Tapping <strong>Confirm &amp; Send on WhatsApp</strong> will send all order &amp; tax details to ${RESTAURANT.name} (+91 ${RESTAURANT.phone}) for a confirmation text or call.
         </div>
         <div class="confirm-box">
           <div style="font-weight:700;margin-bottom:6px;">
@@ -1297,9 +1335,11 @@
             </div>
           `).join("")}
           <hr style="border:none;border-top:1px solid var(--border);margin:8px 0;" />
-          <div style="display:flex;justify-content:space-between;font-size:15px;">
-            <strong>Grand Total (${count} items)</strong>
-            <strong>₹${total}</strong>
+          ${renderBillSummaryHtml(bill)}
+          <hr style="border:none;border-top:1px solid var(--border);margin:8px 0;" />
+          <div style="display:flex;justify-content:space-between;font-size:15.5px;">
+            <strong>Grand Total (${bill.count} items)</strong>
+            <strong>₹${bill.total}</strong>
           </div>
         </div>
       `;
