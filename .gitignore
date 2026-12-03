@@ -1,0 +1,5 @@
+data/auth.json
+__pycache__/
+*.pyc
+.vercel
+north6_site.html
